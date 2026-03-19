@@ -5,13 +5,20 @@ const orderSchema = new mongoose.Schema({
     shippingAddress: String,
     products: [
         {
-            productId: String,
+            productId: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'Product'
+            },
             quantity: Number
         }
     ],
     totalAmount: Number,
     paymentMethod: String,
     paymentStatus: String,
+    status: {
+        type: String,
+        default: "Pending"
+    },
     orderDate: {
         type: Date,
         default: Date.now

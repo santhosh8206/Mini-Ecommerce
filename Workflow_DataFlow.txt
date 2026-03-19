@@ -1,0 +1,71 @@
+Mini-Ecommerce Workflow & Data Flow Architecture
+
+==================================================
+1. GLOBAL STATE & COMPONENT HIERARCHY (FRONTEND)
+==================================================
+The entire frontend is wrapped natively in `App.js`. This root component manages the highest level of state—most notably the `cartItems` array. 
+
+Frontend Components & Data Used:
+- App.js: Initializes React Router and holds the global `cartItems` state. It distributes this state via props down to `Header.js`, `Cart.js`, `Checkout.js`, and `ProductDetails.js`.
+- Header.js: Displays the global navigation. Receives `cartItems` to display the absolute cart count badge.
+- Search.js: A global input component embedded in the Header. Captures user keywords and dynamically redirects them to `/search?keyword=...`.
+- Footer.js: Contains informational links dynamically mapped across the application.
+- StaticPage.js: Dynamically reads the URL parameter (`slug`) to generate automated legal/help pages on the fly without database calls.
+
+==================================================
+2. SHOPPING WORKFLOW & DATA FETCHING
+==================================================
+
+A. Homepage & Store Layout
+- Components: `Home.js`, `StorePage.js`, `CategoryPage.js`
+- Workflow: When a user visits the homepage or actively clicks a category tab, the component mounts and fires a `useEffect` hook.
+- Data Fetched: It calls Axios to hit `GET /products` or `GET /products?category=XYZ`. 
+- Backend Returns: An array of Product models containing fields like `_id`, `name`, `price`, `discount`, `image`, `rating`, `numOfReviews`, `category`, and `brand`.
+- Renders: The frontend passes this data sequentially to the `ProductCard.js` mapped component, which displays the grid.
+
+B. Global Categories (Mega-Menu)
+- Hook Used: `useCategories()` (Custom Hook logic called inside Header.js)
+- Workflow: Independent to page navigation, the header instantly triggers a request to pull down the dynamic taxonomy map for the entire store.
+- Data Fetched: Calls `GET /categories`.
+- Backend Returns: A nested object array defining core categories (e.g., Electronics), with their subcategories (e.g., Laptops), and affiliated brands (e.g., Apple, Dell).
+- Renders: This highly structured data populates the `CategoryTab` dropdown menus dynamically.
+
+C. Viewing a Single Product
+- Component: `ProductDetails.js`
+- Workflow: The user clicks a specific product card. React Router redirects them to `/product/:id`. The component parses the `:id` parameter from the URL using the `useParams` hook.
+- Data Fetched: Calls `GET /product/:id`.
+- Backend Returns: A robust, singular Product document. This payload includes additional fields rarely needed on the main grid, such as `description`, `stock`, `images[]` (carousel gallery), and detailed `seller` info.
+- User Action: The user can assign a desired quantity `qty` and click "Add to Cart" or "Buy Now".
+  - Add to Cart: Pushes `{ product, qty }` into the global `cartItems` array located inside App.js.
+  - Buy Now: Packages `{ product, qty }` into browser memory (via router state parameter) and forcibly redirects the user to `/checkout` instantly, bypassing the global cart context.
+
+D. Shopping Cart Review
+- Component: `Cart.js`
+- Workflow: The user opens the Cart page. 
+- Data Used: No backend fetching is necessary here. The component purely relies on evaluating the global `cartItems` array.
+- Action: It calculates real-time sub-totals by multiplying `item.product.price` * `item.qty`, checking against `item.product.stock` to safely cap user increments. When complete, the user clicks "Proceed to Checkout".
+
+E. Checkout & Order Processing
+- Component: `Checkout.js`
+- Workflow: User fills in forms for shipping addresses, names, phone numbers, and selects a Payment Method (`UPI` or `COD`).
+- Data Used: Reads either the global `cartItems` array (for full cart checkout) OR the isolated `Location.state` payload directly from ProductDetails (for "Buy Now" checkout workflows).
+- Data Submitted: Calls `POST /order` passing a strictly structured JSON body to the backend containing:
+  {
+      "customerName": "John Doe",
+      "shippingAddress": "123 Main St...",
+      "products": [{"productId": "...", "quantity": 1}],
+      "totalAmount": 1500,
+      "paymentMethod": "UPI",
+      "paymentStatus": "Paid"
+  }
+- Backend Processing: The Express API validates this payload, generates a unique Order record inside the MongoDB database, subtracts the purchased items from remaining `product.stock` levels, and returns a `201 Created` / `200 Success` code safely back to the client.
+- Final Action: The frontend receives the success code, clears the cart mapping (`setCartItems([])`), logs a Toastify green success message, and returns the user securely back to the Home page.
+
+==================================================
+3. USER AUTHENTICATION & SECURITY
+==================================================
+- Components: `Signup.js`, `Login.js`
+- Workflow: User inputs email, passwords, and profile details.
+- Data Submitted: Calls `POST /api/v1/register` or `POST /api/v1/login`. 
+- Backend Processing: The server hashes the credentials (using bcrypt validation), authenticates the user, and likely responds with an authentication token (JWT payload) tightly stored in LocalStorage or HttpOnly cookies.
+- Renders: Once authorized, global navigation blocks unlock.

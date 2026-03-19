@@ -11,6 +11,8 @@ dotenv.config({ path: path.join(__dirname, '..', 'config', 'config.env') });
 // Routes
 const products = require('../routes/product');
 const order = require('../routes/order');
+const categories = require('../routes/category');
+
 
 // Cached connection for serverless
 let cached = global.mongoose;
@@ -63,6 +65,8 @@ app.use(express.json());
 // API Routes
 app.use('/api/v1/', products);
 app.use('/api/v1/', order);
+app.use('/api/v1/', categories);
+
 
 // Health check
 app.get('/', (req, res) => {
@@ -70,7 +74,7 @@ app.get('/', (req, res) => {
 });
 
 if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
-    const PORT = process.env.PORT || 8000;
+    const PORT = process.env.PORT || 5000;
     app.listen(PORT, () => {
         console.log(`Server is running on port ${PORT} in ${process.env.NODE_ENV} mode`);
     });

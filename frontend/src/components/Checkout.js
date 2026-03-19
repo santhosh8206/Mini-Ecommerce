@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { getApiUrl } from '../utils/api';
 import axios from 'axios';
 
 export default function Checkout({ cartItems, setCartItems }) {
     const navigate = useNavigate();
+    const location = useLocation();
+    
+    const buyNowItem = location.state?.buyNowItem;
+    const checkoutItems = buyNowItem ? [buyNowItem] : cartItems;
+
     const [customerDetails, setCustomerDetails] = useState({
         name: '',
         address: '',
@@ -14,7 +19,7 @@ export default function Checkout({ cartItems, setCartItems }) {
     const [paymentMethod, setPaymentMethod] = useState('UPI'); // Default to UPI
     const [loading, setLoading] = useState(false);
 
-    const totalAmount = cartItems.reduce((acc, item) => acc + item.product.price * item.qty, 0);
+    const totalAmount = checkoutItems.reduce((acc, item) => acc + item.product.price * item.qty, 0);
 
     const handleInputChange = (e) => {
         setCustomerDetails({ ...customerDetails, [e.target.name]: e.target.value });
@@ -31,7 +36,7 @@ export default function Checkout({ cartItems, setCartItems }) {
             const orderData = {
                 customerName: customerDetails.name,
                 shippingAddress: customerDetails.address,
-                products: cartItems.map(item => ({
+                products: checkoutItems.map(item => ({
                     productId: item.product._id,
                     quantity: item.qty
                 })),
@@ -44,7 +49,9 @@ export default function Checkout({ cartItems, setCartItems }) {
 
             if (res.status === 200 || res.status === 201) {
                 toast.success(`Order placed successfully via ${method}!`);
-                setCartItems([]);
+                if (!buyNowItem) {
+                    setCartItems([]);
+                }
                 navigate('/');
             }
         } catch (error) {
@@ -64,114 +71,178 @@ export default function Checkout({ cartItems, setCartItems }) {
             placeOrder('COD');
         }
     };
-
     return (
-        <div className="min-h-screen bg-gray-50 pt-24 pb-12">
-            <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-                    <div className="bg-amazon-blue p-8 text-white">
-                        <h2 className="text-2xl font-bold">Checkout & Payment</h2>
-                        <p className="text-gray-400 text-sm mt-1">Provide shipping details and select payment method.</p>
-                    </div>
-
-                    <div className="p-8">
-                        <section className="mb-10">
-                            <h3 className="text-lg font-bold text-amazon-blue mb-4 border-b-2 border-gray-100 pb-2">Shipping Information</h3>
-                            <div className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-1">Full Name</label>
+        <div className="min-h-screen bg-[#f1f3f6] pt-[120px] pb-12">
+            <div className="max-w-[1100px] mx-auto px-4 flex flex-col md:flex-row gap-5">
+                
+                {/* Left Side: Accordion Steps */}
+                <div className="flex-1 space-y-4">
+                    
+                    {/* Step 1: Delivery Address */}
+                    <div className="bg-white rounded-[2px] shadow-sm">
+                        <div className="bg-[#2874f0] p-4 text-white flex items-center font-medium rounded-t-[2px]">
+                            <span className="bg-white text-[#2874f0] text-sm font-bold px-2 py-0.5 rounded-sm mr-4">1</span>
+                            DELIVERY ADDRESS
+                        </div>
+                        
+                        <div className="p-6 sm:px-8">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                                <div className="space-y-1 block relative">
                                     <input
                                         type="text"
                                         name="name"
                                         value={customerDetails.name}
                                         onChange={handleInputChange}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-amazon-yellow focus:border-transparent outline-none"
-                                        placeholder="John Doe"
+                                        className="w-full px-4 pt-5 pb-2 text-sm border focus:border-[#2874f0] focus:ring-0 outline-none rounded-[3px] transition-colors peer bg-transparent"
+                                        placeholder=" "
+                                        required
                                     />
+                                    <label className={`absolute left-4 top-4 text-gray-400 text-sm transition-all peer-focus:text-[11px] peer-focus:top-[4px] peer-focus:text-[#2874f0] ${customerDetails.name ? 'text-[11px] top-[4px]' : ''} pointer-events-none`}>Name</label>
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-1">Shipping Address</label>
-                                    <textarea
-                                        name="address"
-                                        value={customerDetails.address}
-                                        onChange={handleInputChange}
-                                        rows="2"
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-amazon-yellow focus:border-transparent outline-none"
-                                        placeholder="House No, Street, City, ZIP"
-                                    ></textarea>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-1">Phone Number</label>
+                                <div className="space-y-1 block relative">
                                     <input
                                         type="text"
                                         name="phone"
                                         value={customerDetails.phone}
                                         onChange={handleInputChange}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-amazon-yellow focus:border-transparent outline-none"
-                                        placeholder="+91 9876543210"
+                                        className="w-full px-4 pt-5 pb-2 text-sm border focus:border-[#2874f0] focus:ring-0 outline-none rounded-[3px] transition-colors peer bg-transparent"
+                                        placeholder=" "
+                                        required
                                     />
+                                    <label className={`absolute left-4 top-4 text-gray-400 text-sm transition-all peer-focus:text-[11px] peer-focus:top-[4px] peer-focus:text-[#2874f0] ${customerDetails.phone ? 'text-[11px] top-[4px]' : ''} pointer-events-none`}>10-digit mobile number</label>
                                 </div>
                             </div>
-                        </section>
-
-                        <section className="mb-10">
-                            <h3 className="text-lg font-bold text-amazon-blue mb-4 border-b-2 border-gray-100 pb-2">Select Payment Method</h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <label className={`flex items-center justify-between p-4 rounded-xl border-2 cursor-pointer transition-all ${paymentMethod === 'UPI' ? 'border-amazon-yellow bg-yellow-50' : 'border-gray-100 hover:border-gray-200'}`}>
-                                    <div className="flex items-center">
-                                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center mr-3 ${paymentMethod === 'UPI' ? 'border-amazon-yellow' : 'border-gray-300'}`}>
-                                            {paymentMethod === 'UPI' && <div className="w-2.5 h-2.5 rounded-full bg-amazon-yellow"></div>}
-                                        </div>
-                                        <div>
-                                            <p className="font-bold text-amazon-blue">UPI Payment</p>
-                                            <p className="text-xs text-gray-500">GPay, PhonePe, Paytm</p>
-                                        </div>
-                                    </div>
-                                    <i className="fa fa-qrcode text-amazon-blue text-xl"></i>
-                                    <input type="radio" className="hidden" name="payment" value="UPI" checked={paymentMethod === 'UPI'} onChange={() => setPaymentMethod('UPI')} />
-                                </label>
-
-                                <label className={`flex items-center justify-between p-4 rounded-xl border-2 cursor-pointer transition-all ${paymentMethod === 'COD' ? 'border-amazon-yellow bg-yellow-50' : 'border-gray-100 hover:border-gray-200'}`}>
-                                    <div className="flex items-center">
-                                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center mr-3 ${paymentMethod === 'COD' ? 'border-amazon-yellow' : 'border-gray-300'}`}>
-                                            {paymentMethod === 'COD' && <div className="w-2.5 h-2.5 rounded-full bg-amazon-yellow"></div>}
-                                        </div>
-                                        <div>
-                                            <p className="font-bold text-amazon-blue">Cash on Delivery</p>
-                                            <p className="text-xs text-gray-500">Pay when you receive</p>
-                                        </div>
-                                    </div>
-                                    <i className="fa fa-money-bill-wave text-amazon-blue text-xl"></i>
-                                    <input type="radio" className="hidden" name="payment" value="COD" checked={paymentMethod === 'COD'} onChange={() => setPaymentMethod('COD')} />
-                                </label>
+                            
+                            <div className="space-y-1 block relative mb-6">
+                                <textarea
+                                    name="address"
+                                    value={customerDetails.address}
+                                    onChange={handleInputChange}
+                                    rows="3"
+                                    className="w-full px-4 pt-5 pb-2 text-sm border focus:border-[#2874f0] focus:ring-0 outline-none rounded-[3px] transition-colors peer bg-transparent resize-none"
+                                    placeholder=" "
+                                    required
+                                ></textarea>
+                                <label className={`absolute left-4 top-4 text-gray-400 text-sm transition-all peer-focus:text-[11px] peer-focus:top-[4px] peer-focus:text-[#2874f0] ${customerDetails.address ? 'text-[11px] top-[4px]' : ''} pointer-events-none`}>Address (Area and Street)</label>
                             </div>
-                        </section>
-
-                        <div className="pt-8 border-t border-gray-100">
-                            <div className="flex justify-between items-center mb-6">
-                                <span className="text-gray-600 font-medium">Order Total</span>
-                                <span className="text-3xl font-extrabold text-amazon-blue">₹{totalAmount.toLocaleString()}</span>
-                            </div>
-                            <button
-                                onClick={handleCheckout}
-                                disabled={loading}
-                                className={`w-full bg-amazon-yellow hover:bg-yellow-500 text-amazon-blue font-bold py-4 rounded-xl shadow-lg transform active:scale-95 transition-all duration-200 flex items-center justify-center ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
-                            >
-                                {loading ? (
-                                    <span className="flex items-center">
-                                        <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-amazon-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                        </svg>
-                                        Processing Order...
-                                    </span>
-                                ) : (
-                                    paymentMethod === 'UPI' ? 'Verify & Pay with UPI' : 'Confirm Order (COD)'
-                                )}
-                            </button>
                         </div>
                     </div>
+
+                    {/* Step 2: Order Summary Preview */}
+                    <div className="bg-white rounded-[2px] shadow-sm flex items-center p-4 pl-6 text-gray-500 font-medium">
+                        <span className="bg-gray-100 text-[#2874f0] text-sm font-bold px-2 py-0.5 rounded-sm mr-4">2</span>
+                        ORDER SUMMARY
+                    </div>
+
+                    {/* Step 3: Payment Options */}
+                    <div className="bg-white rounded-[2px] shadow-sm">
+                        <div className="bg-[#2874f0] p-4 text-white flex items-center font-medium rounded-t-[2px]">
+                            <span className="bg-white text-[#2874f0] text-sm font-bold px-2 py-0.5 rounded-sm mr-4">3</span>
+                            PAYMENT OPTIONS
+                        </div>
+                        
+                        <div className="p-0">
+                            {/* UPI Option */}
+                            <label className="border-b border-gray-100 flex items-start gap-4 p-4 pl-8 cursor-pointer hover:bg-gray-50 transition-colors">
+                                <input 
+                                    type="radio" 
+                                    name="payment" 
+                                    value="UPI" 
+                                    checked={paymentMethod === 'UPI'} 
+                                    onChange={() => setPaymentMethod('UPI')}
+                                    className="mt-1 w-4 h-4 text-[#2874f0] border-gray-300 focus:ring-[#2874f0]" 
+                                />
+                                <div className="flex-1">
+                                    <span className="text-gray-900 font-medium text-sm">UPI (Google Pay, PhonePe, Paytm)</span>
+                                    {paymentMethod === 'UPI' && (
+                                        <div className="mt-4 pb-2">
+                                            <button 
+                                                onClick={handleCheckout} 
+                                                disabled={loading}
+                                                className={`bg-[#fb641b] text-white font-medium uppercase text-[15px] px-10 py-3 rounded-sm shadow-sm hover:shadow-md transition-all ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                            >
+                                                {loading ? 'Processing...' : 'Pay ₹' + totalAmount.toLocaleString()}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </label>
+
+                            {/* COD Option */}
+                            <label className="flex items-start gap-4 p-4 pl-8 cursor-pointer hover:bg-gray-50 transition-colors">
+                                <input 
+                                    type="radio" 
+                                    name="payment" 
+                                    value="COD" 
+                                    checked={paymentMethod === 'COD'} 
+                                    onChange={() => setPaymentMethod('COD')}
+                                    className="mt-1 w-4 h-4 text-[#2874f0] border-gray-300 focus:ring-[#2874f0]" 
+                                />
+                                <div className="flex-1">
+                                    <span className="text-gray-900 font-medium text-sm">Cash on Delivery</span>
+                                    {paymentMethod === 'COD' && (
+                                        <div className="mt-4 pb-2 text-sm text-gray-500">
+                                            <p className="mb-4">Pay securely with cash at the time of delivery.</p>
+                                            <button 
+                                                onClick={handleCheckout} 
+                                                disabled={loading}
+                                                className={`bg-[#fb641b] text-white font-medium uppercase text-[15px] px-10 py-3 rounded-sm shadow-sm hover:shadow-md transition-all ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                            >
+                                                {loading ? 'Processing...' : 'Confirm Order'}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
                 </div>
+
+                {/* Right Side: Price Details */}
+                <div className="w-full md:w-[350px] flex-shrink-0">
+                    <div className="bg-white rounded-[2px] shadow-sm sticky top-[140px]">
+                        <h3 className="text-gray-500 font-bold text-[15px] border-b border-gray-100 p-4 pl-6 uppercase tracking-wider">
+                            Price Details
+                        </h3>
+                        <div className="p-6 space-y-5">
+                            <div className="flex justify-between items-center text-sm text-gray-900">
+                                <span>Price ({checkoutItems.length} items)</span>
+                                <span>₹{totalAmount.toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm text-gray-900">
+                                <span>Delivery Charges</span>
+                                <span className="text-[#388e3c] font-medium flex items-center gap-1">
+                                    <span className="line-through text-gray-400 font-normal">₹40</span> Free
+                                </span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm text-gray-900">
+                                <span>Packaging Charge</span>
+                                <span>₹29</span>
+                            </div>
+                            
+                            <div className="border-t border-dashed border-gray-200 mt-2"></div>
+                            
+                            <div className="flex justify-between items-center text-lg font-bold text-gray-900 py-1">
+                                <span>Amount Payable</span>
+                                <span>₹{(totalAmount + 29).toLocaleString()}</span>
+                            </div>
+                            
+                            <div className="border-t border-dashed border-gray-200 mb-2"></div>
+                            
+                            <div className="text-[#388e3c] font-medium text-sm pt-2">
+                                Your Total Savings on this order ₹40
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {/* Trust Banner */}
+                    <div className="mt-6 flex items-center justify-center gap-4 text-gray-500 text-sm font-medium">
+                        <svg className="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+                        <p className="max-w-[180px]">Safe and Secure Payments. Easy returns. 100% Authentic products.</p>
+                    </div>
+                </div>
+
             </div>
         </div>
     );
